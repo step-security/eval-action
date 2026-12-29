@@ -11,7 +11,7 @@ import { runEval } from "./braintrust";
 import { formatArtifact } from "./artifact-report";
 
 vi.mock("./braintrust", () => ({ runEval: vi.fn() }));
-vi.mock("@actions/core", async importOriginal => ({
+vi.mock("@actions/core", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@actions/core")>()),
   debug: vi.fn(),
   info: vi.fn(),
@@ -37,9 +37,7 @@ it("writes job summaries and publishes opt-in PR artifacts through the REST API"
     body: unknown;
   }[] = [];
   const commentUpdates: string[] = [];
-  let comment:
-    | { id: number; html_url: string; user: { login: string }; body: string }
-    | undefined;
+  let comment: { id: number; html_url: string; user: { login: string }; body: string } | undefined;
   let status = 201;
   const server = createServer(async (request, response) => {
     if (request.method === "HEAD") {
@@ -79,11 +77,7 @@ it("writes job summaries and publishes opt-in PR artifacts through the REST API"
     });
     response
       .writeHead(status, { "Content-Type": "application/json" })
-      .end(
-        JSON.stringify(
-          status === 201 ? { number: 1 } : { message: "Forbidden" },
-        ),
-      );
+      .end(JSON.stringify(status === 201 ? { number: 1 } : { message: "Forbidden" }));
   });
   try {
     server.listen(0, "127.0.0.1");
@@ -92,6 +86,7 @@ it("writes job summaries and publishes opt-in PR artifacts through the REST API"
       event,
       JSON.stringify({
         number: 7,
+        repository: { private: false },
         pull_request: { number: 7, head: { sha: head } },
       }),
       { mode: 0o600 },
@@ -180,16 +175,12 @@ it("writes job summaries and publishes opt-in PR artifacts through the REST API"
       },
     });
     const html = (requests[0].body as { body: string }).body;
-    expect(html).toContain(
-      'aria-label="Current score 100.0%, baseline score 85.0%"',
-    );
+    expect(html).toContain('aria-label="Current score 100.0%, baseline score 85.0%"');
     expect(html).toContain('<span class="change-number good">+15 pp</span>');
     expect(html).toContain("&lt;script&gt;example&lt;/script&gt;");
     expect(html).not.toContain("<script>example</script>");
     expect(html.match(/<span>Copy table<\/span>/g)).toHaveLength(1);
-    const copyText = html.match(
-      /<textarea rows="5" readonly>([\s\S]*?)<\/textarea>/,
-    )?.[1];
+    const copyText = html.match(/<textarea rows="5" readonly>([\s\S]*?)<\/textarea>/)?.[1];
     expect(copyText?.split("\n")).toEqual([
       "Name\tAverage\tImproved\tRegressed",
       "Scores\t\t\t",
@@ -205,23 +196,17 @@ it("writes job summaries and publishes opt-in PR artifacts through the REST API"
     expect(await reportEval()).toBe(report);
     expect(requests).toHaveLength(2);
     expect(requests[1]).toEqual(requests[0]);
-    expect(warning).toHaveBeenCalledWith(
-      expect.stringContaining("could not be published"),
-    );
+    expect(warning).toHaveBeenCalledWith(expect.stringContaining("could not be published"));
     expect(setFailed).not.toHaveBeenCalled();
 
     status = 201;
     const partial = await reportEval(true);
-    expect(partial).toContain(
-      "https://github.example.com/org/repo/actions/runs/42",
-    );
+    expect(partial).toContain("https://github.example.com/org/repo/actions/runs/42");
     expect(requests).toHaveLength(3);
     expect(requests[2]).toMatchObject({
       path: requests[0].path,
       body: {
-        body: expect.stringContaining(
-          "https://github.example.com/org/repo/actions/runs/42",
-        ),
+        body: expect.stringContaining("https://github.example.com/org/repo/actions/runs/42"),
         commit_oid: head,
       },
     });
@@ -232,14 +217,10 @@ it("writes job summaries and publishes opt-in PR artifacts through the REST API"
       "[View full eval report](https://github.example.com/org/repo/pull/7/artifacts/1)";
     expect(await reportEval()).toBe(report);
     expect(requests.at(-1)?.path).toBe(requests[0].path);
-    expect(
-      commentUpdates.some(body => body.includes("Evals in progress")),
-    ).toBe(true);
+    expect(commentUpdates.some((body) => body.includes("Evals in progress"))).toBe(true);
     expect(commentUpdates.at(-1)).toContain(artifactLink);
     expect(commentUpdates.at(-1)).toMatch(/^## Braintrust evals\n/);
-    expect(commentUpdates.at(-1)).toContain(
-      "- [project](<https://example.com/experiment>)",
-    );
+    expect(commentUpdates.at(-1)).toContain("- [project](<https://example.com/experiment>)");
     expect(commentUpdates.at(-1)).toContain(
       "- [Tool selection](<https://example.com/tool-selection>)",
     );
@@ -286,9 +267,7 @@ it("ranks score changes per experiment and uses the same scale across charts", (
     {
       projectName: "project",
       experimentName: "second",
-      scoreRows: [
-        { name: "Other score", avg: "74%", delta: "(+4pp)", scoreChange: 4 },
-      ],
+      scoreRows: [{ name: "Other score", avg: "74%", delta: "(+4pp)", scoreChange: 4 }],
       metricRows: [],
     },
     {
@@ -298,9 +277,9 @@ it("ranks score changes per experiment and uses the same scale across charts", (
       metricRows: [],
     },
   ]);
-  const charts = [
-    ...report.matchAll(/<section class="score-changes"[\s\S]*?<\/section>/g),
-  ].map(([chart]) => chart);
+  const charts = [...report.matchAll(/<section class="score-changes"[\s\S]*?<\/section>/g)].map(
+    ([chart]) => chart,
+  );
   expect(charts).toHaveLength(2);
   expect(charts[0].indexOf("Largest regression")).toBeLessThan(
     charts[0].indexOf("Smaller improvement"),
@@ -309,9 +288,7 @@ it("ranks score changes per experiment and uses the same scale across charts", (
   expect(charts[0]).toContain('class="change-bar zero"');
   expect(charts[1]).toContain('class="change-bar good" style="width:25.000%"');
   for (const chart of charts) {
-    expect(chart).toContain(
-      "<span>−8 pp</span><span>0</span><span>+8 pp</span>",
-    );
+    expect(chart).toContain("<span>−8 pp</span><span>0</span><span>+8 pp</span>");
   }
   expect(report).toContain('<th scope="row">New score</th>');
 });
@@ -322,20 +299,18 @@ it("escapes formula-like clipboard cells without changing the visible labels", (
     {
       projectName: "project",
       experimentName: "experiment",
-      scoreRows: labels.map(name => ({ name, avg: "80%", delta: "" })),
+      scoreRows: labels.map((name) => ({ name, avg: "80%", delta: "" })),
       metricRows: [],
     },
   ]);
-  const copyText = report.match(
-    /<textarea rows="5" readonly>([\s\S]*?)<\/textarea>/,
-  )?.[1];
+  const copyText = report.match(/<textarea rows="5" readonly>([\s\S]*?)<\/textarea>/)?.[1];
   expect(
     copyText
       ?.split("\n")
       .slice(2)
-      .map(row => row.split("\t")),
+      .map((row) => row.split("\t")),
   ).toEqual(
-    ["=1+1", "  +2", " -3", "@score", "＝4", "&quot;=5&quot;"].map(label => [
+    ["=1+1", "  +2", " -3", "@score", "＝4", "&quot;=5&quot;"].map((label) => [
       `&#39;${label}`,
       "80%",
       "—",

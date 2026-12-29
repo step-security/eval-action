@@ -22,25 +22,14 @@ jobs:
         with:
           fetch-depth: 0
 
-<<<<<<< 1efc55134b6eb6b6f177c9d2e0305a6b7fd13f22
-      - name: Set up Python
-        uses: actions/setup-python@v6
-        with:
-          python-version: "3.12" # Replace with your Python version
-=======
-      - uses: astral-sh/setup-uv@v10
->>>>>>> ae36e8fe22793fcc3c4390dae754adfeadbc78f7
+      - uses: step-security/setup-uv@v10
 
       - name: Install dependencies
         working-directory: my_eval_dir
         run: uv sync --locked
 
       - name: Run Evals
-<<<<<<< 1efc55134b6eb6b6f177c9d2e0305a6b7fd13f22
-        uses: step-security/eval-action@v2
-=======
-        uses: braintrustdata/eval-action@v3
->>>>>>> ae36e8fe22793fcc3c4390dae754adfeadbc78f7
+        uses: step-security/eval-action@v3
         with:
           api_key: ${{ secrets.BRAINTRUST_API_KEY }}
           runtime: python

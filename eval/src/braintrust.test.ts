@@ -1,33 +1,18 @@
 import { spawn } from "node:child_process";
 import { EventEmitter } from "node:events";
-import {
-  mkdir,
-  mkdtemp,
-  readdir,
-  readFile,
-  realpath,
-  rm,
-  writeFile,
-} from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { Readable } from "node:stream";
 import { finished } from "node:stream/promises";
 import * as core from "@actions/core";
 import { exec } from "@actions/exec";
-import {
-  afterEach,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  vi,
-} from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { evalPaths, readSummaries, runEval } from "./braintrust";
 import type { Params } from "./main";
 
-vi.mock("@actions/core", () => ({ exportVariable: vi.fn(), info: vi.fn() }));
+vi.mock("@actions/core", () => ({ exportVariable: vi.fn(), info: vi.fn(), setSecret: vi.fn() }));
 vi.mock("@actions/exec", () => ({ exec: vi.fn() }));
 vi.mock("node:child_process", () => ({ spawn: vi.fn() }));
 
@@ -94,10 +79,7 @@ describe("runEval", () => {
   });
 
   it("runs the supplied executable directly without a package install", async () => {
-    await runEval(
-      { ...args, bt_path: btPath, package_manager: "pnpm" },
-      vi.fn(),
-    );
+    await runEval({ ...args, bt_path: btPath, package_manager: "pnpm" }, vi.fn());
 
     expect(exec).not.toHaveBeenCalled();
     expect(spawn).toHaveBeenCalledExactlyOnceWith(
@@ -127,10 +109,7 @@ describe("runEval", () => {
       expect(path.dirname(cliDir)).toBe(runnerTemp);
       expect(spawn).toHaveBeenCalledExactlyOnceWith(
         process.execPath,
-        [
-          path.join(cliDir, "node_modules/@braintrust/bt/bin/bt"),
-          ...nodeEvalArgs,
-        ],
+        [path.join(cliDir, "node_modules/@braintrust/bt/bin/bt"), ...nodeEvalArgs],
         expect.objectContaining({ cwd: root }),
       );
       expect(await readdir(runnerTemp)).toEqual([]);
@@ -172,9 +151,9 @@ describe("runEval", () => {
       "bt_path must be an absolute path",
     );
     for (const invalidPath of [path.join(root, "missing"), root]) {
-      await expect(
-        runEval({ ...args, bt_path: invalidPath }, vi.fn()),
-      ).rejects.toThrow(`Invalid bt_path ${JSON.stringify(invalidPath)}`);
+      await expect(runEval({ ...args, bt_path: invalidPath }, vi.fn())).rejects.toThrow(
+        `Invalid bt_path ${JSON.stringify(invalidPath)}`,
+      );
     }
     expect(exec).not.toHaveBeenCalled();
     expect(spawn).not.toHaveBeenCalled();
@@ -183,9 +162,7 @@ describe("runEval", () => {
   it("reports a launch error for the supplied executable without installing bt", async () => {
     mockProcess(new Error("spawn ENOENT"));
 
-    await expect(
-      runEval({ ...args, bt_path: btPath }, vi.fn()),
-    ).rejects.toThrow(
+    await expect(runEval({ ...args, bt_path: btPath }, vi.fn())).rejects.toThrow(
       `Could not launch bt_path ${JSON.stringify(btPath)}. Check that bt can run on this runner. spawn ENOENT`,
     );
     expect(exec).not.toHaveBeenCalled();
@@ -196,11 +173,7 @@ it("discovers evals for the selected runtime in a mixed project", async () => {
   const root = await mkdtemp(path.join(tmpdir(), "bt-eval-"));
   try {
     await mkdir(path.join(root, "node_modules"));
-    for (const file of [
-      "node_modules/ignored.eval.ts",
-      "one.eval.tsx",
-      "eval_one.py",
-    ]) {
+    for (const file of ["node_modules/ignored.eval.ts", "one.eval.tsx", "eval_one.py"]) {
       await writeFile(path.join(root, file), "");
     }
     expect(await evalPaths({ root, paths: ".", runtime: "node" })).toEqual([
@@ -209,9 +182,7 @@ it("discovers evals for the selected runtime in a mixed project", async () => {
     expect(await evalPaths({ root, paths: ".", runtime: "python" })).toEqual([
       path.join(root, "eval_one.py"),
     ]);
-    expect(await evalPaths({ root, paths: ".", runtime: "go" })).toEqual([
-      root,
-    ]);
+    expect(await evalPaths({ root, paths: ".", runtime: "go" })).toEqual([root]);
     await mkdir(path.join(root, "with spaces"));
     await writeFile(path.join(root, "with spaces/one.eval.ts"), "");
     await writeFile(path.join(root, "with spaces/eval_nested.py"), "");
@@ -221,20 +192,14 @@ it("discovers evals for the selected runtime in a mixed project", async () => {
         paths: '"with *" one.eval.tsx',
         runtime: "node",
       }),
-    ).toEqual([
-      path.join(root, "with spaces/one.eval.ts"),
-      path.join(root, "one.eval.tsx"),
-    ]);
+    ).toEqual([path.join(root, "with spaces/one.eval.ts"), path.join(root, "one.eval.tsx")]);
     expect(
       await evalPaths({
         root,
         paths: '"with spaces/*.eval.ts"\none.eval.tsx',
         runtime: "node",
       }),
-    ).toEqual([
-      path.join(root, "with spaces/one.eval.ts"),
-      path.join(root, "one.eval.tsx"),
-    ]);
+    ).toEqual([path.join(root, "with spaces/one.eval.ts"), path.join(root, "one.eval.tsx")]);
     if (process.platform !== "win32") {
       expect(
         await evalPaths({
@@ -283,10 +248,6 @@ it.each([
       experimentName: "minimal",
       scores: { a: { name: "a", score: 1 } },
     });
-    expect(log.mock.calls.flat()).toEqual([
-      "ordinary log",
-      "{invalid json",
-      "{}",
-    ]);
+    expect(log.mock.calls.flat()).toEqual(["ordinary log", "{invalid json", "{}"]);
   },
 );

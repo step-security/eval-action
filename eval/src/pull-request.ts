@@ -23,12 +23,8 @@ export async function upsertComment(
   const prs = await inferPullRequestsFromContext(octokit);
 
   return Promise.all(
-    prs.map(pr =>
-      createOrUpdateComment(
-        octokit,
-        pr,
-        typeof text === "string" ? text : text(pr.issue_number),
-      ),
+    prs.map((pr) =>
+      createOrUpdateComment(octokit, pr, typeof text === "string" ? text : text(pr.issue_number)),
     ),
   );
 }
@@ -46,10 +42,7 @@ export async function getEvaluatedCommit(root: string) {
   }
 }
 
-export async function publishArtifact(
-  report: string,
-  evaluatedCommit?: string,
-) {
+export async function publishArtifact(report: string, evaluatedCommit?: string) {
   const octokit = github.getOctokit(core.getInput("github_token"));
   const prs = await inferPullRequestsFromContext(octokit);
   const links = new Map<number, string>();
@@ -69,7 +62,7 @@ export async function publishArtifact(
       ? (prHead ?? evaluatedCommit)
       : evaluatedCommit;
   await Promise.all(
-    prs.map(async pr => {
+    prs.map(async (pr) => {
       try {
         const { data } = await octokit.request<{ number: number }>({
           method: "PUT",
@@ -84,9 +77,7 @@ export async function publishArtifact(
           headers: { "X-GitHub-Api-Version": "2026-03-10" },
         });
         if (!Number.isSafeInteger(data.number) || data.number < 1) {
-          core.warning(
-            `PR artifact for #${pr.issue_number} returned no artifact number.`,
-          );
+          core.warning(`PR artifact for #${pr.issue_number} returned no artifact number.`);
           return;
         }
         const server = context.serverUrl.replace(/\/$/, "");
@@ -95,9 +86,7 @@ export async function publishArtifact(
           `${server}/${pr.owner}/${pr.repo}/pull/${pr.issue_number}/artifacts/${data.number}`,
         );
       } catch (error) {
-        core.warning(
-          `PR artifact for #${pr.issue_number} could not be published: ${error}`,
-        );
+        core.warning(`PR artifact for #${pr.issue_number} could not be published: ${error}`);
       }
     }),
   );
@@ -150,20 +139,14 @@ const findComment = async (
   )) {
     for (const comment of comments) {
       if (!comment.body?.endsWith(key)) continue;
-      viewer ??= (
-        await octokit.graphql<{ viewer: { login: string } }>(
-          "{ viewer { login } }",
-        )
-      ).viewer.login;
-      if (comment.user?.login === viewer)
-        return { ...comment, body: comment.body };
+      viewer ??= (await octokit.graphql<{ viewer: { login: string } }>("{ viewer { login } }"))
+        .viewer.login;
+      if (comment.user?.login === viewer) return { ...comment, body: comment.body };
     }
   }
 };
 
-const inferPullRequestsFromContext = async (
-  octokit: Octokit,
-): Promise<PullRequest[]> => {
+const inferPullRequestsFromContext = async (octokit: Octokit): Promise<PullRequest[]> => {
   const { context } = github;
   if (Number.isSafeInteger(context.issue.number)) {
     core.debug(`Use #${context.issue.number} from the current context`);
@@ -185,7 +168,7 @@ const inferPullRequestsFromContext = async (
   for (const pull of pulls.data) {
     core.debug(`  #${pull.number}: ${pull.title}`);
   }
-  return pulls.data.map(p => ({
+  return pulls.data.map((p) => ({
     owner: context.repo.owner,
     repo: context.repo.repo,
     issue_number: p.number,

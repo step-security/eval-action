@@ -1,3 +1,6 @@
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 import * as core from "@actions/core";
 import { type ExperimentSummary, runEval } from "./braintrust";
@@ -26,7 +29,7 @@ const regressed: ExperimentSummary = {
 
 function mockInputs(inputs: Record<string, string>) {
   vi.mocked(core.getInput).mockImplementation(
-    key => ({ runtime: "node", use_proxy: "false", ...inputs })[key] ?? "",
+    (key) => ({ runtime: "node", use_proxy: "false", ...inputs })[key] ?? "",
   );
 }
 
@@ -35,6 +38,10 @@ function outputs() {
 }
 
 beforeEach(() => {
+  // run() calls the StepSecurity subscription check; a public-repo event payload skips its network call.
+  const eventPath = join(mkdtempSync(join(tmpdir(), "eval-action-")), "event.json");
+  writeFileSync(eventPath, JSON.stringify({ repository: { private: false } }));
+  vi.stubEnv("GITHUB_EVENT_PATH", eventPath);
   vi.mocked(upsertComment).mockResolvedValue([]);
 });
 
@@ -44,10 +51,7 @@ afterEach(() => {
 });
 
 it.each([
-  [
-    { bt_path: "C:\\Runner Tools\\bt.exe" },
-    { bt_path: "C:\\Runner Tools\\bt.exe" },
-  ],
+  [{ bt_path: "C:\\Runner Tools\\bt.exe" }, { bt_path: "C:\\Runner Tools\\bt.exe" }],
   [{ bt_version: "0.37.1" }, { bt_version: "0.37.1" }],
   [{ bt_version: "v0.37.1" }, { bt_version: "0.37.1" }],
   [{ bt_version: "1.0.0-rc.1" }, { bt_version: "1.0.0-rc.1" }],
@@ -90,7 +94,7 @@ it("retains completed summaries when bt exits during a live comment update", asy
   vi.stubEnv("GITHUB_RUN_ID", "42");
   mockInputs({});
   let finishUpdate!: () => void;
-  const liveComment = new Promise<void>(resolve => {
+  const liveComment = new Promise<void>((resolve) => {
     finishUpdate = resolve;
   });
   vi.mocked(upsertComment)
@@ -98,7 +102,7 @@ it("retains completed summaries when bt exits during a live comment update", asy
     .mockReturnValueOnce(liveComment.then(() => []))
     .mockResolvedValue([]);
   let finishEval!: () => void;
-  const pendingEval = new Promise<void>(resolve => {
+  const pendingEval = new Promise<void>((resolve) => {
     finishEval = resolve;
   });
   vi.mocked(runEval).mockImplementation(async (_args, onSummary) => {
@@ -112,28 +116,20 @@ it("retains completed summaries when bt exits during a live comment update", asy
   await vi.waitFor(() => expect(upsertComment).toHaveBeenCalledTimes(2));
   finishUpdate();
   await vi.waitFor(() => expect(upsertComment).toHaveBeenCalledTimes(3));
-  expect(vi.mocked(upsertComment).mock.lastCall?.[0]).toContain(
-    "project (second)",
-  );
+  expect(vi.mocked(upsertComment).mock.lastCall?.[0]).toContain("project (second)");
   finishEval();
   await finished;
 
   const comment = vi.mocked(upsertComment).mock.lastCall?.[0];
-  expect(comment).toContain(
-    "https://github.example.com/org/repo/actions/runs/42",
-  );
+  expect(comment).toContain("https://github.example.com/org/repo/actions/runs/42");
   expect(comment).toContain("project (first)");
   expect(comment).toContain("project (second)");
-  expect(core.setFailed).toHaveBeenCalledWith(
-    "Error: bt eval failed (exit code 1)",
-  );
+  expect(core.setFailed).toHaveBeenCalledWith("Error: bt eval failed (exit code 1)");
 });
 
 it("sets outputs for later steps", async () => {
   mockInputs({});
-  vi.mocked(upsertComment).mockResolvedValue([
-    "https://github.com/org/repo/pull/1#issuecomment-1",
-  ]);
+  vi.mocked(upsertComment).mockResolvedValue(["https://github.com/org/repo/pull/1#issuecomment-1"]);
   vi.mocked(runEval).mockImplementation(async (_args, onSummary) => {
     onSummary(regressed);
     onSummary({ projectName: "project", experimentName: "clean", scores: {} });
@@ -142,10 +138,7 @@ it("sets outputs for later steps", async () => {
   await run();
 
   expect(outputs()).toEqual({
-    summaries: [
-      regressed,
-      { projectName: "project", experimentName: "clean", scores: {} },
-    ],
+    summaries: [regressed, { projectName: "project", experimentName: "clean", scores: {} }],
     experiment_urls: ["https://example.com/regressed"],
     comment_url: "https://github.com/org/repo/pull/1#issuecomment-1",
     score_regressions: 2,
@@ -168,9 +161,7 @@ it("sets outputs for completed summaries when bt fails", async () => {
     comment_url: "",
     score_regressions: 2,
   });
-  expect(core.setFailed).toHaveBeenCalledWith(
-    "Error: bt eval failed (exit code 1)",
-  );
+  expect(core.setFailed).toHaveBeenCalledWith("Error: bt eval failed (exit code 1)");
 });
 
 it("fails on score regressions after reporting when fail_on_regression is set", async () => {
@@ -181,9 +172,7 @@ it("fails on score regressions after reporting when fail_on_regression is set", 
 
   await run();
 
-  expect(vi.mocked(upsertComment).mock.lastCall?.[0]).toContain(
-    "project (regressed)",
-  );
+  expect(vi.mocked(upsertComment).mock.lastCall?.[0]).toContain("project (regressed)");
   expect(outputs()).toMatchObject({ score_regressions: 2 });
   expect(core.setFailed).toHaveBeenCalledWith(
     expect.stringContaining("Found 2 score regression(s)"),
@@ -222,25 +211,19 @@ it("logs reports and sets outputs without commenting when comment is false", asy
   await run();
 
   expect(upsertComment).not.toHaveBeenCalled();
-  expect(core.info).toHaveBeenCalledWith(
-    expect.stringContaining("project (regressed)"),
-  );
+  expect(core.info).toHaveBeenCalledWith(expect.stringContaining("project (regressed)"));
   expect(outputs()).toMatchObject({ comment_url: "", score_regressions: 2 });
   expect(core.setFailed).not.toHaveBeenCalled();
 });
 
 it("fails the step without commenting when comment is false", async () => {
   mockInputs({ comment: "false" });
-  vi.mocked(runEval).mockRejectedValue(
-    new Error("bt eval failed (exit code 1)"),
-  );
+  vi.mocked(runEval).mockRejectedValue(new Error("bt eval failed (exit code 1)"));
 
   await run();
 
   expect(upsertComment).not.toHaveBeenCalled();
-  expect(core.setFailed).toHaveBeenCalledWith(
-    "Error: bt eval failed (exit code 1)",
-  );
+  expect(core.setFailed).toHaveBeenCalledWith("Error: bt eval failed (exit code 1)");
 });
 
 it("rejects boolean inputs other than true or false", async () => {
@@ -250,7 +233,5 @@ it("rejects boolean inputs other than true or false", async () => {
 
   expect(runEval).not.toHaveBeenCalled();
   expect(upsertComment).not.toHaveBeenCalled();
-  expect(core.setFailed).toHaveBeenCalledWith(
-    expect.stringContaining("Invalid arguments"),
-  );
+  expect(core.setFailed).toHaveBeenCalledWith(expect.stringContaining("Invalid arguments"));
 });

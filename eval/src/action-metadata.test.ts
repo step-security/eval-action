@@ -14,9 +14,7 @@ function actionSection(name: string) {
 
 /** Returns the names declared in a top-level action.yml section. */
 function sectionNames(name: string) {
-  return actionSection(name).flatMap(
-    line => /^ {2}(\w+):$/.exec(line)?.[1] ?? [],
-  );
+  return actionSection(name).flatMap((line) => /^ {2}(\w+):$/.exec(line)?.[1] ?? []);
 }
 
 function actionInputs() {
@@ -33,9 +31,7 @@ function actionInputs() {
 
 function readmeInputs() {
   const inputs = new Map<string, boolean>();
-  for (const match of read("README.md").matchAll(
-    /^\| `(\w+)`\s+\| (Yes|No)\s+\|/gm,
-  )) {
+  for (const match of read("README.md").matchAll(/^\| `(\w+)`\s+\| (Yes|No)\s+\|/gm)) {
     inputs.set(match[1], match[2] === "Yes");
   }
   return inputs;
@@ -47,20 +43,15 @@ describe("action metadata", () => {
   });
 
   it("documents every input in the README with matching required flags", () => {
-    expect(Object.fromEntries(readmeInputs())).toEqual(
-      Object.fromEntries(actionInputs()),
-    );
+    expect(Object.fromEntries(readmeInputs())).toEqual(Object.fromEntries(actionInputs()));
   });
 
   it("documents every output in the README", () => {
     const readme = read("README.md");
     const section = readme.slice(readme.indexOf("\n## Outputs\n"));
     // The table ends at the first blank line after it starts.
-    const table = section.slice(
-      0,
-      section.indexOf("\n\n", section.indexOf("|")),
-    );
-    const documented = [...table.matchAll(/^\| `(\w+)`/gm)].map(m => m[1]);
+    const table = section.slice(0, section.indexOf("\n\n", section.indexOf("|")));
+    const documented = [...table.matchAll(/^\| `(\w+)`/gm)].map((m) => m[1]);
     expect(documented).toEqual(sectionNames("outputs"));
   });
 });

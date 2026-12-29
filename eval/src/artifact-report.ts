@@ -177,10 +177,7 @@ export function formatArtifact(
   evaluatedCommit?: string,
   failureLogs?: string,
 ) {
-  const rows = experiments.flatMap(exp => [
-    ...exp.scoreRows,
-    ...exp.metricRows,
-  ]);
+  const rows = experiments.flatMap((exp) => [...exp.scoreRows, ...exp.metricRows]);
   const changes = rows.reduce(
     (counts, row) => ({
       improved: counts.improved + (row.improvements ?? 0),
@@ -189,15 +186,14 @@ export function formatArtifact(
     { improved: 0, regressed: 0 },
   );
   const logs = safeLink(failureLogs);
-  const hasCharts = rows.some(row => inScoreRange(row.scorePercent));
+  const hasCharts = rows.some((row) => inScoreRange(row.scorePercent));
   const hasBaseline = rows.some(
-    row => inScoreRange(row.scorePercent) && inScoreRange(row.baselinePercent),
+    (row) => inScoreRange(row.scorePercent) && inScoreRange(row.baselinePercent),
   );
   const changeScale = experiments.reduce(
     (max, experiment) =>
       experiment.scoreRows.reduce(
-        (scale, row) =>
-          Math.max(scale, Math.ceil(Math.abs(row.scoreChange ?? 0))),
+        (scale, row) => Math.max(scale, Math.ceil(Math.abs(row.scoreChange ?? 0))),
         max,
       ),
     1,
@@ -228,7 +224,7 @@ ${
     : "<p>No experiments to report.</p>"
 }
 ${hasCharts ? `<p class="legend"><span class="current">Current score</span>${hasBaseline ? '<span class="baseline">Baseline score</span>' : ""}</p>` : ""}
-${experiments.map(experiment => renderExperiment(experiment, changeScale)).join("\n")}
+${experiments.map((experiment) => renderExperiment(experiment, changeScale)).join("\n")}
 ${evaluatedCommit ? `<footer>Evaluated commit <code>${escapeHtml(evaluatedCommit)}</code></footer>` : ""}
 </main>
 ${rows.length ? `<script>${copyScript}</script>` : ""}
@@ -250,10 +246,8 @@ ${renderTable(experiment)}
 
 function renderScoreChanges(rows: ReportRow[], scale: number) {
   const changes = rows
-    .flatMap(row =>
-      row.scoreChange === undefined
-        ? []
-        : [{ name: row.name, change: row.scoreChange }],
+    .flatMap((row) =>
+      row.scoreChange === undefined ? [] : [{ name: row.name, change: row.scoreChange }],
     )
     .sort((a, b) => Math.abs(b.change) - Math.abs(a.change));
   if (!changes.length) return "";
@@ -279,15 +273,14 @@ function renderTable({ scoreRows, metricRows }: ExperimentReport) {
   const sections = [
     { title: "Scores", rows: scoreRows },
     { title: "Metrics", rows: metricRows },
-  ].filter(section => section.rows.length);
-  if (!sections.length)
-    return '<p class="empty">No scores or metrics to display.</p>';
+  ].filter((section) => section.rows.length);
+  if (!sections.length) return '<p class="empty">No scores or metrics to display.</p>';
 
   const copyText = [
     columns,
     ...sections.flatMap(({ title, rows }) => [
       [title, "", "", ""],
-      ...rows.map(row => [
+      ...rows.map((row) => [
         row.name,
         [row.avg, row.delta].filter(Boolean).join(" "),
         row.improvements?.toString() ?? "—",
@@ -295,7 +288,7 @@ function renderTable({ scoreRows, metricRows }: ExperimentReport) {
       ]),
     ]),
   ]
-    .map(cells => cells.map(formatClipboardCell).join("\t"))
+    .map((cells) => cells.map(formatClipboardCell).join("\t"))
     .join("\n");
   return `<div class="table-toolbar"><span>Results</span>
 <details class="copy-table">
@@ -304,14 +297,14 @@ function renderTable({ scoreRows, metricRows }: ExperimentReport) {
 <label>Copy this text<textarea rows="5" readonly>${escapeHtml(copyText)}</textarea></label>
 </details></div>
 <div class="scroll" role="region" aria-label="Results" tabindex="0"><table aria-label="Results">
-<thead><tr>${columns.map(column => `<th scope="col">${column}</th>`).join("")}</tr></thead>
+<thead><tr>${columns.map((column) => `<th scope="col">${column}</th>`).join("")}</tr></thead>
 ${sections
   .map(
     ({ title, rows }) => `<tbody>
 <tr><th class="group-heading" scope="rowgroup" colspan="${columns.length}">${title}</th></tr>
 ${rows
   .map(
-    row => `<tr>
+    (row) => `<tr>
 <th scope="row">${escapeHtml(row.name)}</th>
 <td><span class="value">${escapeHtml(row.avg)}</span>${row.delta ? `<span class="delta">${escapeHtml(row.delta)}</span>` : ""}${scoreChart(row)}</td>
 <td>${count(row.improvements, "good")}</td>
@@ -342,9 +335,7 @@ function inScoreRange(value: number | undefined): value is number {
 
 function scoreChart({ scorePercent, baselinePercent }: ReportRow) {
   if (!inScoreRange(scorePercent)) return "";
-  const baseline = inScoreRange(baselinePercent)
-    ? baselinePercent.toFixed(1)
-    : undefined;
+  const baseline = inScoreRange(baselinePercent) ? baselinePercent.toFixed(1) : undefined;
   const label = baseline
     ? `Current score ${scorePercent.toFixed(1)}%, baseline score ${baseline}%`
     : `Current score ${scorePercent.toFixed(1)}%`;
@@ -355,8 +346,7 @@ function safeLink(value?: string | null) {
   if (!value) return undefined;
   try {
     const url = new URL(value);
-    if (url.protocol === "https:" || url.protocol === "http:")
-      return escapeHtml(url.href);
+    if (url.protocol === "https:" || url.protocol === "http:") return escapeHtml(url.href);
   } catch {
     return undefined;
   }

@@ -33,7 +33,7 @@ jobs:
       - run: npm ci
 
       - name: Run evals
-        uses: step-security/eval-action@v2
+        uses: step-security/eval-action@v3
         with:
           api_key: ${{ secrets.BRAINTRUST_API_KEY }}
           runtime: node
@@ -89,7 +89,7 @@ points in any experiment:
 ```yaml
 - name: Run evals
   id: evals
-  uses: step-security/eval-action@v2
+  uses: step-security/eval-action@v3
   with:
     api_key: ${{ secrets.BRAINTRUST_API_KEY }}
     runtime: node
@@ -139,7 +139,8 @@ jobs:
         with:
           node-version: 24
 
-      - uses: step-security/action-setup@v5
+      - name: Setup pnpm
+        uses: step-security/action-setup@v6
         with:
           version: 10
 
@@ -148,7 +149,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Run evals
-        uses: step-security/eval-action@v2
+        uses: step-security/eval-action@v3
         with:
           api_key: ${{ secrets.BRAINTRUST_API_KEY }}
           runtime: node
@@ -174,7 +175,7 @@ the executable it verified.
 - uses: braintrustdata/setup-bt@<setup-bt-sha>
   id: bt
 
-- uses: step-security/eval-action@v2
+- uses: step-security/eval-action@v3
   with:
     bt_path: ${{ steps.bt.outputs.bt-path }}
     api_key: ${{ secrets.BRAINTRUST_API_KEY }}
@@ -215,7 +216,7 @@ disabled, the job summary and workflow logs are available without
 `pull-requests: write`.
 
 ```yaml
-- uses: step-security/eval-action@v2
+- uses: step-security/eval-action@v3
   with:
     api_key: ${{ secrets.BRAINTRUST_API_KEY }}
     runtime: node
@@ -233,7 +234,7 @@ GitHub.com users can enable the tab in
 Artifact publishing errors appear as workflow warnings.
 
 ```yaml
-- uses: step-security/eval-action@v2
+- uses: step-security/eval-action@v3
   with:
     api_key: ${{ secrets.BRAINTRUST_API_KEY }}
     runtime: node
@@ -245,7 +246,7 @@ The report includes Braintrust links and tables for scores and metrics. To show
 only selected results, set `report_scores` and `report_metrics` to their exact names.
 
 ```yaml
-- uses: step-security/eval-action@v2
+- uses: step-security/eval-action@v3
   with:
     api_key: ${{ secrets.BRAINTRUST_API_KEY }}
     runtime: node
@@ -284,7 +285,7 @@ strategy:
   matrix:
     runtime: [node, python]
 steps:
-  - uses: step-security/eval-action@v2
+  - uses: step-security/eval-action@v3
     with:
       api_key: ${{ secrets.BRAINTRUST_API_KEY }}
       runtime: ${{ matrix.runtime }}

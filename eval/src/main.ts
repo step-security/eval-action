@@ -2,11 +2,7 @@ import * as core from "@actions/core";
 import axios, { isAxiosError } from "axios";
 import fs from "fs";
 
-import {
-  getEvaluatedCommit,
-  publishArtifact,
-  upsertComment,
-} from "./pull-request";
+import { getEvaluatedCommit, publishArtifact, upsertComment } from "./pull-request";
 import { type ExperimentSummary, runEval } from "./braintrust";
 import { formatArtifact, type ReportRow } from "./artifact-report";
 import { z } from "zod";
@@ -60,8 +56,7 @@ const goManagers = ["go"];
 const booleanInput = z.stringbool({ truthy: ["true"], falsy: ["false"] });
 // An exact semver version, optionally v-prefixed, or latest (no ranges, other
 // tags, or npm specs such as git URLs and file paths).
-const btVersionPattern =
-  /^(?:latest|v?\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?)$/;
+const btVersionPattern = /^(?:latest|v?\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?)$/;
 
 export function parseReportNames(value: string) {
   return [
@@ -78,27 +73,17 @@ function capitalize(value: string) {
   return value.charAt(0).toUpperCase() + value.slice(1);
 }
 
-// The eval command is executed with `shell: true`, so reject shell
-// metacharacters in `paths` to prevent command injection. Multiple
-// space-separated paths and glob patterns (`*`, `?`, `[ ]`) remain supported.
-const SHELL_METACHARACTERS = /[;&|`$(){}<>\\!#\n\r"']/;
-
 const paramsSchema = z
   .strictObject({
     api_key: z.string(),
     root: z.string(),
-    paths: z.string().refine((value) => !SHELL_METACHARACTERS.test(value), {
-      message: "paths contains disallowed shell metacharacters",
-    }),
+    paths: z.string(),
     runtime: z.enum(["node", "python", "go"]),
     bt_path: z.string().optional(),
     bt_version: z
       .string()
-      .regex(
-        btVersionPattern,
-        "bt_version must be an exact CLI version, such as 0.36.0, or latest",
-      )
-      .transform(version => version.replace(/^v/, ""))
+      .regex(btVersionPattern, "bt_version must be an exact CLI version, such as 0.36.0, or latest")
+      .transform((version) => version.replace(/^v/, ""))
       .optional(),
     package_manager: z
       .enum(["", ...nodeManagers, ...pythonManagers, ...goManagers])
@@ -133,7 +118,7 @@ const paramsSchema = z
       path: ["package_manager"], // This will show the error on the package_manager field
     },
   )
-  .refine(data => !(data.bt_path && data.bt_version), {
+  .refine((data) => !(data.bt_path && data.bt_version), {
     message: "Set either bt_path or bt_version, not both",
     path: ["bt_version"],
   });
@@ -172,16 +157,7 @@ async function main(): Promise<void> {
   const summaries: ExperimentSummary[] = [];
   let scoreRegressions = 0;
   try {
-<<<<<<< 1efc55134b6eb6b6f177c9d2e0305a6b7fd13f22
-    await runEval(args.data, (summaries) => onSummary(summaries, reportFilters));
-    await runUpdateComments(true, reportFilters);
-  } catch (error) {
-    core.error(`Eval command failed: ${error}`);
-    await upsertComment(`${TITLE}Evals failed: ${error}`);
-    throw error;
-=======
     await reportEval(args.data, summaries, comment);
->>>>>>> ae36e8fe22793fcc3c4390dae754adfeadbc78f7
   } finally {
     scoreRegressions = setOutputs(summaries, commentUrl);
   }
@@ -195,19 +171,13 @@ async function main(): Promise<void> {
 
 type Upsert = typeof upsertComment;
 
-async function reportEval(
-  params: Params,
-  summaries: ExperimentSummary[],
-  upsertComment: Upsert,
-) {
+async function reportEval(params: Params, summaries: ExperimentSummary[], upsertComment: Upsert) {
   const reportFilters: ReportFilters = {
     scores: params.report_scores,
     metrics: params.report_metrics,
   };
-  const tables = () => summaries.map(s => formatSummary(s, reportFilters));
-  const evaluatedCommit = params.pr_artifact
-    ? await getEvaluatedCommit(params.root)
-    : undefined;
+  const tables = () => summaries.map((s) => formatSummary(s, reportFilters));
+  const evaluatedCommit = params.pr_artifact ? await getEvaluatedCommit(params.root) : undefined;
 
   async function publishFinalReport(report: string, failureLogs?: string) {
     if (process.env.GITHUB_STEP_SUMMARY) {
@@ -219,7 +189,7 @@ async function reportEval(
     }
     if (params.pr_artifact) {
       try {
-        const experiments = summaries.map(summary => ({
+        const experiments = summaries.map((summary) => ({
           ...summary,
           ...reportRows(summary, reportFilters),
         }));
@@ -239,9 +209,7 @@ async function reportEval(
               "## Braintrust evals",
               failure,
               `[View full eval report](${url})`,
-              experimentLinks
-                ? `**Experiments in Braintrust**\n\n${experimentLinks}`
-                : "",
+              experimentLinks ? `**Experiments in Braintrust**\n\n${experimentLinks}` : "",
             ]
               .filter(Boolean)
               .join("\n\n");
@@ -271,7 +239,7 @@ async function reportEval(
     update = undefined;
   }
   try {
-    await runEval(params, summary => {
+    await runEval(params, (summary) => {
       summaries.push(summary);
       core.info(formatSummary(summary, reportFilters));
       update ??= postLiveResults();
@@ -281,16 +249,12 @@ async function reportEval(
     const logs = `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}`;
     const report =
       TITLE +
-      [
-        `Evals failed. See the [workflow logs](${logs}) for details.`,
-        ...tables(),
-      ].join("\n\n");
+      [`Evals failed. See the [workflow logs](${logs}) for details.`, ...tables()].join("\n\n");
     await upsertComment(await publishFinalReport(report, logs));
     throw error;
   }
   await update;
-  const finalReport =
-    TITLE + (tables().join("\n\n") || "No experiments to report");
+  const finalReport = TITLE + (tables().join("\n\n") || "No experiments to report");
   const finalComment = await publishFinalReport(finalReport);
   try {
     await upsertComment(finalComment);
@@ -333,19 +297,17 @@ function setOutputs(summaries: ExperimentSummary[], commentUrl: string) {
   // Count every result, not only the ones the report filters select.
   const total = (results: { regressions?: number }[]) =>
     results.reduce((sum, { regressions }) => sum + (regressions ?? 0), 0);
-  const scoreRegressions = total(
-    summaries.flatMap(s => Object.values(s.scores)),
-  );
+  const scoreRegressions = total(summaries.flatMap((s) => Object.values(s.scores)));
   core.setOutput("summaries", summaries);
   core.setOutput(
     "experiment_urls",
-    summaries.flatMap(s => s.experimentUrl || []),
+    summaries.flatMap((s) => s.experimentUrl || []),
   );
   core.setOutput("comment_url", commentUrl);
   core.setOutput("score_regressions", scoreRegressions);
   core.setOutput(
     "metric_regressions",
-    total(summaries.flatMap(s => Object.values(s.metrics ?? {}))),
+    total(summaries.flatMap((s) => Object.values(s.metrics ?? {}))),
   );
   return scoreRegressions;
 }
@@ -355,86 +317,12 @@ interface ReportFilters {
   metrics: string[];
 }
 
-<<<<<<< 1efc55134b6eb6b6f177c9d2e0305a6b7fd13f22
-const allSummaries: (ExperimentSummary | ExperimentFailure)[] = [];
-function onSummary(
-  summary: (ExperimentSummary | ExperimentFailure)[],
-  reportFilters: ReportFilters,
-) {
-  allSummaries.push(...summary);
-  runUpdateComments(false, reportFilters);
-}
-
-async function runUpdateComments(mustRun: boolean, reportFilters: ReportFilters) {
-  queuedUpdates += 1;
-  await updateComments(mustRun, reportFilters);
-}
-
-let queuedUpdates = 0;
-let currentUpdate: Promise<void> = Promise.resolve();
-async function updateComments(mustRun: boolean, reportFilters: ReportFilters) {
-  if (queuedUpdates > 1 && !mustRun) {
-    return;
-  }
-
-  currentUpdate = (async () => {
-    while (queuedUpdates > 0) {
-      const summaryTables = allSummaries.map(
-        (summary: ExperimentSummary | ExperimentFailure, idx) => {
-          // As a somewhat ridiculous hack, we know that we _first_ print errors, and then the summary,
-          // for experiments that fail.
-          if (idx > 0 && "errors" in allSummaries[idx - 1]) {
-            return "";
-          }
-          if ("errors" in summary) {
-            let prefix = "**‼️** ";
-            if (idx < allSummaries.length - 1 && !("errors" in allSummaries[idx + 1])) {
-              prefix += formatSummary(allSummaries[idx + 1] as ExperimentSummary, reportFilters);
-            } else {
-              prefix += `**${summary.evaluatorName} failed to run**`;
-            }
-            const errors = "```\n" + summary.errors.join("\n") + "\n```";
-            return (
-              prefix +
-              "\n" +
-              `<details>
-<summary>Expand to see errors</summary>
-
-${errors}
-
-</details>`
-            );
-          }
-          return formatSummary(summary, reportFilters);
-        },
-      );
-      const comment =
-        TITLE +
-        (summaryTables.length > 0 ? summaryTables.join("\n\n") : "No experiments to report");
-      await upsertComment(comment);
-      queuedUpdates -= 1;
-    }
-  })();
-  await currentUpdate;
-}
-
-interface ReportRow {
-  name: string;
-  avg: string;
-  improvements?: number;
-  regressions?: number;
-}
-
-=======
->>>>>>> ae36e8fe22793fcc3c4390dae754adfeadbc78f7
 export function formatSummary(
   summary: ExperimentSummary,
   reportFilters: Partial<ReportFilters> = {},
 ) {
   const label = `${summary.projectName} (${summary.experimentName})`;
-  const text = summary.experimentUrl
-    ? `**[${label}](${summary.experimentUrl})**`
-    : `**${label}**`;
+  const text = summary.experimentUrl ? `**[${label}](${summary.experimentUrl})**` : `**${label}**`;
   const { scoreRows, metricRows } = reportRows(summary, reportFilters);
   const table = formatResultsTable(scoreRows, metricRows);
   return table ? `${text}\n\n${table}` : text;
@@ -451,16 +339,9 @@ function reportRows(
     .filter(([name]) => reportScores.length === 0 || reportScores.includes(name))
     .map(([name, scoreSummary]) => {
       let diffText = "";
-<<<<<<< 1efc55134b6eb6b6f177c9d2e0305a6b7fd13f22
-      if (scoreSummary.diff !== undefined) {
-        const diffN = round(scoreSummary.diff, 2) * 100;
-        diffText = " " + (scoreSummary.diff >= 0 ? `(+${diffN}pp)` : `(${diffN}pp)`);
-=======
       if (scoreSummary.diff != null) {
         const diffN = round(scoreSummary.diff * 100, 2);
-        diffText =
-          " " + (scoreSummary.diff >= 0 ? `(+${diffN}pp)` : `(${diffN}pp)`);
->>>>>>> ae36e8fe22793fcc3c4390dae754adfeadbc78f7
+        diffText = " " + (scoreSummary.diff >= 0 ? `(+${diffN}pp)` : `(${diffN}pp)`);
       }
 
       return {
@@ -468,14 +349,9 @@ function reportRows(
         avg: `${round(scoreSummary.score * 100, 1)}%`,
         delta: diffText.trim(),
         scorePercent: scoreSummary.score * 100,
-        scoreChange:
-          scoreSummary.diff == null
-            ? undefined
-            : round(scoreSummary.diff * 100, 2),
+        scoreChange: scoreSummary.diff == null ? undefined : round(scoreSummary.diff * 100, 2),
         baselinePercent:
-          scoreSummary.diff == null
-            ? undefined
-            : (scoreSummary.score - scoreSummary.diff) * 100,
+          scoreSummary.diff == null ? undefined : (scoreSummary.score - scoreSummary.diff) * 100,
         improvements: scoreSummary.improvements,
         regressions: scoreSummary.regressions,
       };
@@ -528,21 +404,10 @@ function formatResultSection(title: "Scores" | "Metrics", rowData: ReportRow[]) 
   }
 
   const rows = rowData.map(
-<<<<<<< 1efc55134b6eb6b6f177c9d2e0305a6b7fd13f22
-    ({ name, avg, improvements, regressions }) =>
-      `${capitalize(name)} | ${avg} | ${
-        improvements !== undefined && improvements > 0 ? `${improvements} 🟢` : `-`
-      } | ${regressions !== undefined && regressions > 0 ? `${regressions} 🔴` : `-`}`,
-=======
     ({ name, avg, delta, improvements, regressions }) =>
       `${capitalize(name)} | ${delta ? `${avg} ${delta}` : avg} | ${
-        improvements !== undefined && improvements > 0
-          ? `${improvements} 🟢`
-          : `-`
-      } | ${
-        regressions !== undefined && regressions > 0 ? `${regressions} 🔴` : `-`
-      }`,
->>>>>>> ae36e8fe22793fcc3c4390dae754adfeadbc78f7
+        improvements !== undefined && improvements > 0 ? `${improvements} 🟢` : `-`
+      } | ${regressions !== undefined && regressions > 0 ? `${regressions} 🔴` : `-`}`,
   );
 
   return `**${title}** | | |\n${rows.join("\n")}`;
