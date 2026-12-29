@@ -1,68 +1,125 @@
-name: "Braintrust eval"
-description: "Automatically run evals on your AI project using Braintrust."
-author: 'step-security'
+name: "Braintrust Evals"
+description:
+  "Run Braintrust evals in CI and report score and metric changes in the GitHub
+  Actions job summary and on the pull request."
+author: "step-security"
 
-# Add your action's branding here. This will appear on the GitHub Marketplace.
 branding:
-  icon: "activity"
+  icon: "bar-chart-2"
   color: "blue"
 
-# Define your inputs here.
 inputs:
   api_key:
-    description: "Your Braintrust API key"
+    description:
+      "Your Braintrust API key. Pass it from a repository secret such as
+      secrets.BRAINTRUST_API_KEY."
     required: true
-  root:
-    description: "Root directory from which to run evals"
-    required: false
-    default: "."
-  paths:
-    description: "A list of paths (and glob patterns) to include in the evals"
-    required: false
-    default: "."
   runtime:
     description: "The runtime to use for evals. Valid values: node, python, go."
     required: true
+  root:
+    description: "Root directory from which to run evals."
+    required: false
+    default: "."
+  paths:
+    description:
+      "Paths or globs, relative to root, containing evals to run. Separate paths
+      with spaces or newlines, and quote paths that contain spaces. For Go,
+      select one evalrunner main package."
+    required: false
+    default: "."
   package_manager:
     description:
       "The package manager to use for evals. Valid values: npm or pnpm for node,
-      pip or uv for python, or go for Go."
+      pip or uv for python, or go for Go. Leave empty to use the runtime's
+      default."
     required: false
     default: ""
+  bt_path:
+    description:
+      "Absolute path to a compatible bt executable, such as the bt-path output
+      from braintrustdata/setup-bt. When omitted, the action installs its pinned
+      bt CLI."
+    required: false
+  bt_version:
+    description:
+      "Version of the @braintrust/bt CLI to install, such as 0.36.0 or latest.
+      Defaults to the action's pinned version. Cannot be combined with bt_path."
+    required: false
   use_proxy:
     description:
-      "Whether to use the Braintrust proxy (to cache LLM calls). Set to 'true'
-      or 'false'."
-    required: true
+      "Whether to route LLM calls through the Braintrust proxy
+      (https://braintrustproxy.com/v1), which caches repeated calls to speed up
+      evals. Set to 'true' or 'false'."
+    required: false
     default: "true"
   terminate_on_failure:
     description:
-      "Whether to terminate the evaluation process when an error occurs. Set to
-      'true' or 'false'."
+      "Whether to stop the eval process when an error occurs. Set to 'true' or
+      'false'."
+    required: false
+    default: "false"
+  fail_on_regression:
+    description:
+      "Whether to fail the step when any score regresses against the baseline
+      experiment. Set to 'true' or 'false'. Metric regressions do not fail the
+      step."
     required: false
     default: "false"
   report_scores:
     description:
-      "A comma- or newline-separated list of score names to include in the PR
-      comment. By default, all scores are included."
+      "A comma- or newline-separated list of score names to include in the
+      report. By default, all scores are included."
     required: false
     default: ""
   report_metrics:
     description:
-      "A comma- or newline-separated list of metric names to include in the PR
-      comment. By default, all metrics are included."
+      "A comma- or newline-separated list of metric names to include in the
+      report. By default, all metrics are included."
     required: false
     default: ""
+  comment:
+    description:
+      "Whether to create or update a PR comment with the eval report. Set to
+      'true' or 'false'. The action also writes to the workflow logs and job
+      summary."
+    required: false
+    default: "true"
+  pr_artifact:
+    description:
+      "Whether to publish the final eval report to the pull request's Artifacts
+      tab. Set to 'true' or 'false'."
+    required: false
+    default: "false"
   github_token:
-    description: "Your GitHub token"
-    required: true
+    description: "GitHub token used to publish PR comments and artifacts."
+    required: false
     default: ${{ github.token }}
   step_key:
     description:
-      "A unique key to identify this step. Do not change this unless you know
-      what you're doing."
-    required: true
-    default: ${{ github.workflow_ref }}-${{ github.action }}
+      "Identifies the PR comment and determines the PR artifact name. The
+      default combines the workflow, job, and step. Set a distinct value for
+      each matrix leg to give each leg its own report."
+    required: false
+    default: ${{ github.workflow_ref }}-${{ github.job }}-${{ github.action }}
+
+outputs:
+  summaries:
+    description:
+      "A JSON array of the experiment summaries that bt eval reported, including
+      every score and metric."
+  experiment_urls:
+    description: "A JSON array of the Braintrust experiment URLs."
+  comment_url:
+    description:
+      "The URL of the PR comment. When the commit belongs to several pull
+      requests, the URL of the first one's comment. Empty when the run has no
+      associated pull request or comment is 'false'."
+  score_regressions:
+    description: "The total number of score regressions across all experiments."
+  metric_regressions:
+    description:
+      "The total number of metric regressions across all experiments."
 
 runs:
   using: node24

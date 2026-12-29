@@ -26,18 +26,27 @@ jobs:
         id: setup-node
         uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 22
 
+<<<<<<< 1efc55134b6eb6b6f177c9d2e0305a6b7fd13f22
       - uses: step-security/action-setup@v5
+=======
+      - uses: pnpm/action-setup@v6
+>>>>>>> ae36e8fe22793fcc3c4390dae754adfeadbc78f7
         with:
-          version: 8
+          version: 10
 
       - name: Install Dependencies
         id: install
-        run: pnpm install
+        working-directory: my_eval_dir
+        run: pnpm install --frozen-lockfile
 
       - name: Run Evals
+<<<<<<< 1efc55134b6eb6b6f177c9d2e0305a6b7fd13f22
         uses: step-security/eval-action@v2
+=======
+        uses: braintrustdata/eval-action@v3
+>>>>>>> ae36e8fe22793fcc3c4390dae754adfeadbc78f7
         with:
           api_key: ${{ secrets.BRAINTRUST_API_KEY }}
           runtime: node
