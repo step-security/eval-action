@@ -26,14 +26,15 @@ jobs:
         id: setup-node
         uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 22
 
       - name: Install Dependencies
         id: install
-        run: npm install
+        working-directory: my_eval_dir
+        run: npm ci
 
       - name: Run Evals
-        uses: step-security/eval-action@v2
+        uses: step-security/eval-action@v3
         with:
           api_key: ${{ secrets.BRAINTRUST_API_KEY }}
           runtime: node

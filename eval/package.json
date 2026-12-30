@@ -1,8 +1,9 @@
 {
-  "name": "eval-action",
+  "name": "@step-security/eval-action",
   "description": "StepSecurity maintained GitHub Action for running Braintrust evals in CI",
-  "version": "2.0.0",
+  "version": "3.3.0",
   "author": "step-security",
+  "publisher": "step-security",
   "private": true,
   "type": "module",
   "homepage": "https://github.com/step-security/eval-action",
@@ -22,9 +23,16 @@
     ".": "./dist/index.js"
   },
   "engines": {
-    "node": ">=24"
+    "node": ">=24",
+    "npm": ">=11"
   },
-
+  "devEngines": {
+    "packageManager": {
+      "name": "npm",
+      "version": "^11.19.1",
+      "onFail": "warn"
+    }
+  },
   "scripts": {
     "build": "vp run package",
     "format:write": "vp fmt --write .",
@@ -40,10 +48,13 @@
   "license": "MIT",
   "dependencies": {
     "@actions/core": "^3.0.1",
+    "@actions/exec": "^3.0.0",
     "@actions/github": "^9.1.1",
-    "axios": "^1.19.0",
-    "braintrust": "^3.21.0",
-    "zod": "^4.4.3"
+    "@actions/io": "^3.0.2",
+    "shlex": "^3.0.1",
+    "string-argv": "^0.4.0",
+    "axios": "^1.23.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^26.1.0",

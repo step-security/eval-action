@@ -5,8 +5,8 @@
   "action_type": "node",
   "upstream": {
     "repository": "braintrustdata/eval-action",
-    "synced_tag": "v2.1.0",
-    "synced_commit": "ed007eb24e933007a4079bd56643bc72d3cb016f",
+    "synced_tag": "v3.3.0",
+    "synced_commit": "363c1a4bbc4d40c60a94bcfdf083baf884300758",
     "archived": false
   },
   "build": {
