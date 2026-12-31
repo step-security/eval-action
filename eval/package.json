@@ -51,14 +51,14 @@
     "@actions/exec": "^3.0.0",
     "@actions/github": "^9.1.1",
     "@actions/io": "^3.0.2",
+    "axios": "^1.23.0",
     "shlex": "^3.0.1",
     "string-argv": "^0.4.0",
-    "axios": "^1.23.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^26.1.0",
     "typescript": "^5.4.5",
-    "vite-plus": "^0.2.4"
+    "vite-plus": "^1.12.0"
   }
 }
